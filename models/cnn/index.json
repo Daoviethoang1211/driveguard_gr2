@@ -1,0 +1,23 @@
+{
+ "default": "mobilenet_v3_small_k4",
+ "models": [
+  {
+   "id": "mobilenet_v3_small_k4",
+   "label": "MobileNetV3-S",
+   "backbone": "mobilenet_v3_small",
+   "encoderMB": 3.72
+  },
+  {
+   "id": "mobilenet_v3_large_k4",
+   "label": "MobileNetV3-L",
+   "backbone": "mobilenet_v3_large",
+   "encoderMB": 11.88
+  },
+  {
+   "id": "resnet18_k4",
+   "label": "ResNet18",
+   "backbone": "resnet18",
+   "encoderMB": 44.7
+  }
+ ]
+}

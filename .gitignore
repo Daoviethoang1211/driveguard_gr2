@@ -1,0 +1,15 @@
+# Dữ liệu YawDD: giấy phép chỉ cho nghiên cứu, có mặt người -> KHÔNG đưa lên mạng
+DATASET_YawDD/
+training/data/
+# Kết quả train: checkpoint nặng, ảnh mẫu cụm có mặt người. Chỉ giữ bảng đánh giá.
+training/runs/*
+!training/runs/eval/
+training/runs/eval/tung_video_*.csv
+training/.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+*.zip
+*.pt
+# Tài liệu chuẩn bị riêng (không cần trên trang web)
+BAO_CAO_TIEN_DO.md

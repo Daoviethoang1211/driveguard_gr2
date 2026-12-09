@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DriveGuard – Giám sát người lái</title>
+<meta name="description" content="Nhận diện buồn ngủ và mất tập trung của người lái xe theo thời gian thực, xử lý ngay trên điện thoại.">
+<meta name="theme-color" content="#0b1013">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">DriveGuard</span>
+    <span class="brand-sub">DMS · trên thiết bị</span>
+  </div>
+  <div class="chips">
+    <span class="chip" id="chipBackend" title="Bộ xử lý suy luận">—</span>
+    <span class="chip mono" id="chipFps">0 FPS</span>
+    <span class="chip mono" id="chipLat" title="Thời gian chạy Face Landmarker mỗi khung">0 ms</span>
+    <span class="chip mono" id="chipCnn" title="Mô hình CNN (ONNX Runtime Web): thời gian encoder mỗi ảnh">CNN —</span>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage" aria-label="Camera">
+    <div class="viewport" id="viewport" data-state="idle">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+
+      <div class="hud-top">
+        <div class="pill" id="statePill"><span class="dot"></span><span id="statePillText">Chưa bắt đầu</span></div>
+        <button class="icon-btn" id="btnMute" type="button" aria-pressed="false" title="Tắt/bật âm thanh">Âm thanh: bật</button>
+      </div>
+
+      <div class="alarm" id="alarm" hidden>
+        <div class="alarm-title" id="alarmTitle">BUỒN NGỦ!</div>
+        <div class="alarm-reason" id="alarmReason"></div>
+        <div class="alarm-hint">Hãy dừng xe ở nơi an toàn để nghỉ</div>
+      </div>
+
+      <div class="calib" id="calib" hidden>
+        <svg viewBox="0 0 120 120" class="calib-ring" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" class="ring-bg"></circle>
+          <circle cx="60" cy="60" r="52" class="ring-fg" id="calibRing"></circle>
+        </svg>
+        <div class="calib-text">
+          <strong>Đang hiệu chỉnh</strong>
+          <span>Nhìn thẳng vào đường, mắt mở tự nhiên</span>
+        </div>
+      </div>
+
+      <div class="start" id="startScreen">
+        <div class="start-card">
+          <h1>Giám sát người lái</h1>
+          <p>Đặt điện thoại trên giá đỡ, camera trước hướng vào mặt. App theo dõi mắt, miệng, hướng đầu và báo ngay bằng còi, rung khi buồn ngủ hoặc mất tập trung. Mọi xử lý chạy trên máy này, không gửi hình ảnh đi đâu.</p>
+          <div class="start-actions">
+            <button class="btn primary" id="btnStart" type="button" disabled>Bắt đầu giám sát (camera)</button>
+            <label class="btn ghost is-disabled" for="fileInput" id="btnUpload" data-label="Phân tích video có sẵn">Đang tải mô hình…</label>
+            <input type="file" id="fileInput" accept="video/*" hidden disabled>
+          </div>
+          <p class="start-status" id="loadStatus">Tải MediaPipe Face Landmarker…</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="vbar" id="vbar" hidden>
+      <canvas id="timeline" height="46" aria-label="Dòng thời gian trạng thái, bấm để tua"></canvas>
+      <div class="vbar-row">
+        <span class="mono" id="vTime">00:00 / 00:00</span>
+        <span class="vbar-prog" id="vProg"></span>
+        <div class="vbar-btns">
+          <button class="btn sm" id="btnPause" type="button">Tạm dừng</button>
+          <label class="btn sm" for="fileInput2">Video khác</label>
+          <input type="file" id="fileInput2" accept="video/*" hidden>
+        </div>
+      </div>
+      <div class="vbar-legend"><span class="lane">Hàng trên:</span><span class="li"><i class="sw s-alert"></i>Tập trung</span><span class="li"><i class="sw s-drowsy"></i>Không tập trung</span><span class="li"><i class="sw s-calibrating"></i>Hiệu chỉnh</span></div>
+      <div class="vbar-legend"><span class="lane">Hàng dưới:</span><span class="li"><i class="sw s-alert"></i>Tỉnh táo</span><span class="li"><i class="sw s-fatigue"></i>Mệt mỏi</span><span class="li"><i class="sw s-distracted"></i>Mất tập trung</span><span class="li"><i class="sw s-drowsy"></i>Buồn ngủ</span></div>
+    </div>
+
+    <div class="compare" aria-label="So sánh 3 phương pháp trên khung hiện tại">
+      <div class="cmp-head"><span>Phương pháp</span><span>Mắt</span><span>Miệng</span></div>
+      <div class="cmp-row" data-m="landmark"><span>Landmark + ngưỡng</span><b class="tag" data-k="eye">—</b><b class="tag" data-k="mouth">—</b></div>
+      <div class="cmp-row" data-m="model"><span>Mô hình (blendshape)</span><b class="tag" data-k="eye">—</b><b class="tag" data-k="mouth">—</b></div>
+      <div class="cmp-row" data-m="cnn"><span id="cmpCnnName">CNN (MobileNetV3)</span><b class="tag" data-k="eye" title="CNN chưa học được nhóm nhắm mắt; phần mắt dùng blendshape">—</b><b class="tag" data-k="mouth">—</b></div>
+      <div class="cmp-row" data-m="fusion"><span>Kết hợp</span><b class="tag" data-k="eye">—</b><b class="tag" data-k="mouth">—</b></div>
+      <div class="cmp-note" id="cnnNote">CNN: đang tải…</div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <section class="report" id="report" hidden>
+      <div class="status-label">Kết quả phân tích video</div>
+      <div class="verdict" id="verdict">—</div>
+      <div class="verdict-sub" id="verdictSub"></div>
+      <div class="r-stats" id="rStats"></div>
+      <div class="r-ev-head">Các đoạn không tập trung <span>(bấm để xem lại)</span></div>
+      <ol class="r-events" id="rEvents"></ol>
+      <div class="row-btns">
+        <button class="btn" id="btnReanalyze" type="button">Phân tích lại</button>
+        <button class="btn" id="btnExportReport" type="button">Xuất báo cáo JSON</button>
+      </div>
+    </section>
+
+    <div class="status-card" id="statusCard" data-state="idle">
+      <div class="status-label">Trạng thái</div>
+      <div class="status-value" id="statusValue">Chưa bắt đầu</div>
+      <div class="status-reason" id="statusReason">Bấm Bắt đầu giám sát để mở camera</div>
+    </div>
+
+    <div class="gauges">
+      <div class="gauge"><span class="g-label">Nhắm mắt</span><span class="g-val mono" id="gEye">0.0<small> s</small></span><span class="g-bar"><i id="gEyeBar"></i></span></div>
+      <div class="gauge"><span class="g-label">PERCLOS 60 s</span><span class="g-val mono" id="gPerclos">—</span><span class="g-bar"><i id="gPerclosBar"></i></span></div>
+      <div class="gauge"><span class="g-label">Ngáp / 5 phút</span><span class="g-val mono" id="gYawn">0</span><span class="g-bar"><i id="gYawnBar"></i></span></div>
+      <div class="gauge"><span class="g-label">Góc đầu (ngang · dọc)</span><span class="g-val mono" id="gHead">0° · 0°</span><span class="g-bar"><i id="gHeadBar"></i></span></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-head"><span>Điểm nhắm mắt &amp; há miệng · 10 s gần nhất</span><span class="legend"><i class="lg eye"></i>Mắt <i class="lg mouth"></i>Miệng <i class="lg thr"></i>Ngưỡng</span></div>
+      <canvas id="chart" height="120"></canvas>
+    </div>
+
+    <details class="raw">
+      <summary>Chỉ số thô</summary>
+      <dl class="raw-grid mono">
+        <dt>EAR</dt><dd id="rEar">—</dd>
+        <dt>Ngưỡng EAR</dt><dd id="rEarThr">—</dd>
+        <dt>MAR</dt><dd id="rMar">—</dd>
+        <dt>Ngưỡng MAR</dt><dd id="rMarThr">—</dd>
+        <dt>eyeBlink</dt><dd id="rBlink">—</dd>
+        <dt>jawOpen</dt><dd id="rJaw">—</dd>
+        <dt>Yaw / Pitch</dt><dd id="rPose">—</dd>
+        <dt>Mốc hiệu chỉnh</dt><dd id="rBase">—</dd>
+      </dl>
+    </details>
+
+    <details class="raw" id="perf">
+      <summary>Hiệu năng trên máy này (FPS, độ trễ)</summary>
+      <dl class="raw-grid mono" id="perfGrid"></dl>
+      <div class="row-btns">
+        <button class="btn sm" id="btnPerfExport" type="button">Xuất số đo JSON</button>
+        <button class="btn sm" id="btnPerfReset" type="button">Đo lại từ đầu</button>
+      </div>
+      <p class="perf-note">Mở camera ít nhất 1 phút cho mỗi chế độ rồi xuất số đo để đưa vào báo cáo. Số đo chỉ lưu trên máy này.</p>
+    </details>
+
+    <section class="settings" aria-label="Cài đặt">
+      <h2>Cài đặt</h2>
+      <div class="field">
+        <span class="f-label">Phương pháp quyết định</span>
+        <div class="seg" id="segMode" role="radiogroup">
+          <button type="button" role="radio" data-v="landmark">Landmark</button>
+          <button type="button" role="radio" data-v="model" title="Blendshape của MediaPipe">Blendshape</button>
+          <button type="button" role="radio" data-v="cnn" title="Mô hình đã fine-tune (chọn ở dưới)">CNN</button>
+          <button type="button" role="radio" data-v="fusion">Kết hợp</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="f-label">Mô hình CNN <small class="muted" id="cnnHint">(MobileNetV3 nhẹ nhất cho điện thoại)</small></span>
+        <div class="seg" id="segCnn" role="radiogroup"><button type="button" disabled>Đang tải…</button></div>
+      </div>
+      <div class="field">
+        <span class="f-label">Độ nhạy</span>
+        <div class="seg" id="segSens" role="radiogroup">
+          <button type="button" role="radio" data-v="low">Thấp</button>
+          <button type="button" role="radio" data-v="mid">Vừa</button>
+          <button type="button" role="radio" data-v="high">Cao</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="f-label" for="eyeSec">Nhắm mắt quá <b class="mono" id="eyeSecVal">1.5 s</b> thì báo</label>
+        <input type="range" id="eyeSec" min="0.8" max="3" step="0.1" value="1.5">
+      </div>
+      <div class="field">
+        <label class="f-label" for="volume">Âm lượng <b class="mono" id="volumeVal">80%</b></label>
+        <input type="range" id="volume" min="0" max="1" step="0.05" value="0.8">
+      </div>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" id="optVibrate" checked> Rung (Android)</label>
+        <label class="tg"><input type="checkbox" id="optMesh" checked> Vẽ landmark</label>
+      </div>
+      <div class="row-btns">
+        <button class="btn" id="btnCalib" type="button" disabled>Hiệu chỉnh lại</button>
+        <button class="btn" id="btnTest" type="button">Thử còi</button>
+        <button class="btn danger" id="btnStop" type="button" disabled>Dừng</button>
+      </div>
+    </section>
+
+    <section class="history" aria-label="Lịch sử cảnh báo">
+      <div class="h-head">
+        <h2>Lịch sử cảnh báo</h2>
+        <div class="h-actions">
+          <button class="link" id="btnExport" type="button">Xuất JSON</button>
+          <button class="link" id="btnClear" type="button">Xoá</button>
+        </div>
+      </div>
+      <div class="confirm" id="confirmClear" hidden>
+        Xoá toàn bộ lịch sử?
+        <button class="link danger" id="btnClearYes" type="button">Xoá</button>
+        <button class="link" id="btnClearNo" type="button">Huỷ</button>
+      </div>
+      <ol class="h-list" id="historyList"></ol>
+      <p class="h-empty" id="historyEmpty">Chưa có cảnh báo nào. Lịch sử được lưu trong trình duyệt của máy này.</p>
+    </section>
+  </aside>
+</main>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

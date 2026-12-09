@@ -1,0 +1,80 @@
+{
+ "id": "resnet18_k4",
+ "label": "ResNet18",
+ "backbone": "resnet18",
+ "k": 4,
+ "dim": 512,
+ "crop": {
+  "size": 160,
+  "scale": 1.35
+ },
+ "fps": 5,
+ "window": 8,
+ "baseFrames": 4,
+ "calibSec": 3.0,
+ "mean": [
+  0.485,
+  0.456,
+  0.406
+ ],
+ "std": [
+  0.229,
+  0.224,
+  0.225
+ ],
+ "clusters": [
+  {
+   "id": 0,
+   "role": "head",
+   "label": "Đầu lệch +9°",
+   "share": 0.193,
+   "d_mar": 0.02,
+   "d_yaw": 9.1,
+   "d_pitch": -0.3,
+   "yawning_video_share": 0.23
+  },
+  {
+   "id": 1,
+   "role": "normal",
+   "label": "Bình thường",
+   "share": 0.435,
+   "d_mar": -0.015,
+   "d_yaw": 2.6,
+   "d_pitch": -0.8,
+   "yawning_video_share": 0.22
+  },
+  {
+   "id": 2,
+   "role": "head",
+   "label": "Đầu lệch -6°",
+   "share": 0.301,
+   "d_mar": 0.024,
+   "d_yaw": -6.5,
+   "d_pitch": 1.5,
+   "yawning_video_share": 0.16
+  },
+  {
+   "id": 3,
+   "role": "mouth",
+   "label": "Há miệng",
+   "share": 0.07,
+   "d_mar": 0.509,
+   "d_yaw": 3.0,
+   "d_pitch": -4.4,
+   "yawning_video_share": 0.86
+  }
+ ],
+ "val": {
+  "khop_cum": 0.7715,
+  "F1_theo_cum": 0.784
+ },
+ "onnxCheck": {
+  "float32": {
+   "max_diff": 8.344650268554688e-07,
+   "same_cluster": 1.0
+  }
+ },
+ "exported": "2026-12-09T15:10:36",
+ "int8": false,
+ "encoderMB": 44.7
+}

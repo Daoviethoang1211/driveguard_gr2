@@ -1,0 +1,13 @@
+# Python 3.10. Cài PyTorch bản CUDA trước:
+#   pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu124
+# rồi:  pip install -r requirements.txt
+torch==2.5.1
+torchvision==0.20.1
+mediapipe==0.10.14          # trùng phiên bản tasks-vision trên web
+opencv-contrib-python==4.10.0.84
+numpy==1.26.4
+pandas==2.3.3
+scikit-learn==1.7.2
+onnx==1.22.0
+onnxruntime==1.23.2
+pytest<9                    # pytest 9.2 lỗi trên Python 3.10.0
