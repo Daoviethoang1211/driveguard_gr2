@@ -523,7 +523,7 @@ function stopAll() {
   octx.clearRect(0, 0, overlay.width, overlay.height);
   $('startScreen').hidden = false; $('vbar').hidden = true; $('report').hidden = true;
   $('btnStop').disabled = true; $('btnCalib').disabled = true;
-  $('alarm').hidden = true; $('calib').hidden = true;
+  $('alarm').hidden = true; $('calib').hidden = true; hideAckNotice();
   renderState({ state: 'idle', reason: 'Bấm Bắt đầu giám sát để mở camera' });
   releaseWakeLock();
 }
@@ -659,11 +659,39 @@ function renderAlarm(out) {
   const alarmOn = ALARM_STATES.has(out.state);
   $('alarm').hidden = !alarmOn;
   if (alarmOn) {
+    if (!$('ackNotice').hidden) hideAckNotice();
     $('alarm').classList.toggle('distracted', out.state === 'distracted');
     $('alarmTitle').textContent = out.state === 'drowsy' ? 'BUỒN NGỦ!' : 'MẤT TẬP TRUNG!';
     $('alarmReason').textContent = out.reason;
+    $('btnAck').hidden = mode !== 'camera';   // phân tích video thì không cần tắt tay
   }
 }
+
+// Người dùng đã tỉnh: tắt còi, kết thúc cảnh báo, theo dõi tiếp với ngữ cảnh mới (lịch sử giữ nguyên).
+function acknowledgeAlarm() {
+  if (mode !== 'camera' || !running || !ALARM_STATES.has(monitor.state)) return;
+  const prev = monitor.state, now = performance.now();
+  handleEvents(monitor.acknowledge(now), now);   // exit -> ghi thời lượng; enter 'alert' -> tắt còi
+  alarm.stop();
+  const rec = history.find((h) => h.state === prev && h.dur != null);
+  if (rec) { rec.acked = true; saveHistory(); }
+  const o = { ...(lastOut || {}), state: monitor.state, reason: monitor.reason };
+  renderState(o); renderAlarm(o);
+  showAckNotice(prev);
+}
+$('btnAck').addEventListener('click', acknowledgeAlarm);
+
+// Lời nhắc sau khi tắt: tự ẩn sau 8 s, chạm để ẩn, nhường chỗ ngay khi có cảnh báo mới.
+const ACK_TEXT = { drowsy: 'Còn buồn ngủ?\nDừng xe nghỉ 15 phút.', distracted: 'Hãy tập trung nhìn đường.' };
+let ackTimer = null;
+function showAckNotice(kind) {
+  $('ackTitle').textContent = ACK_TEXT[kind] || ACK_TEXT.drowsy;
+  $('ackNotice').hidden = false;
+  clearTimeout(ackTimer);
+  ackTimer = setTimeout(hideAckNotice, 8000);
+}
+function hideAckNotice() { clearTimeout(ackTimer); ackTimer = null; $('ackNotice').hidden = true; }
+$('ackNotice').addEventListener('click', hideAckNotice);
 
 function setBar(el, frac, hot = 1, warm = 0.6) {
   const v = Math.max(0, Math.min(1, frac));
@@ -905,7 +933,7 @@ function renderHistory() {
     time.textContent = t.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const what = document.createElement('span'); what.className = 'h-what';
     const b = document.createElement('b'); b.textContent = H_LABEL[h.state] || h.state;
-    const r = document.createElement('span'); r.textContent = h.reason ? ' · ' + h.reason : '';
+    const r = document.createElement('span'); r.textContent = (h.reason ? ' · ' + h.reason : '') + (h.acked ? ' · đã bấm tắt' : '');
     what.append(b, r);
     const dur = document.createElement('span'); dur.className = 'h-dur mono';
     dur.textContent = h.state === 'yawn' || h.state === 'nosignal' ? '' : (h.dur != null ? `${h.dur} s` : 'đang diễn ra');

@@ -81,6 +81,21 @@ export class DriverMonitor {
     this._setState('calibrating', now, 'Nhìn thẳng, mắt mở tự nhiên');
   }
 
+  // Người dùng bấm "Tôi đã tỉnh": kết thúc cảnh báo hiện tại và bắt đầu ngữ cảnh mới.
+  // Giữ mốc hiệu chỉnh (không phải nhìn thẳng lại); xoá các bộ đếm ngắn hạn (nhắm mắt, quay đầu,
+  // PERCLOS, số lần ngáp) để cảnh báo cũ không bật lại ngay. Muốn báo lại phải đủ điều kiện từ đầu.
+  // Trả về sự kiện (exit cảnh báo cũ, enter 'alert') để app ghi lịch sử như mọi lần đổi trạng thái.
+  acknowledge(now) {
+    const ev = (this._ev = []);
+    if (this.calib || !ALARM_STATES.has(this.state)) return ev;
+    this.closedSince = this.openSince = this.mouthSince = this.offSince = this.noFaceSince = this.nodSince = null;
+    this.mouthCounted = false; this.mouthLast = -Infinity;
+    this.samples = []; this.detectStart = now; this.yawns = [];
+    this.condLast = 0;
+    this._setState('alert', now, 'Đã tắt cảnh báo, đang theo dõi lại');
+    return ev;
+  }
+
   // Điểm 0..1 cho từng phương pháp; > 0.5 nghĩa là "nhắm mắt" / "há miệng".
   //   landmark: EAR/MAR so với mốc · model: blendshape MediaPipe · cnn: MobileNetV3/ResNet18 đã fine-tune
   // CNN chỉ học được nhóm "há miệng" (không có nhóm nhắm mắt), nên phần mắt của chế độ CNN dùng blendshape.

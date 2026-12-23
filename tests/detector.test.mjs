@@ -124,3 +124,26 @@ test('toChw chuẩn hoá giống torchvision', () => {
   assert.ok(Math.abs(x[4 + 1] - (20 / 255 - 0.456) / 0.224) < 1e-5);
   assert.ok(Math.abs(x[8 + 3] - (1 - 0.406) / 0.225) < 1e-5);
 });
+
+test('bấm "Tôi đã tỉnh": tắt cảnh báo, theo dõi tiếp, buồn ngủ lại thì báo lại như cũ', () => {
+  const m = new DriverMonitor({ mode: 'fusion' });
+  let t = 0;
+  m.startCalibration(t);
+  const feed = (sec, f) => { const ev = []; for (const end = t + sec * 1000; t < end; t += DT) ev.push(...m.update(f, t).events); return ev; };
+  feed(3.5, OPEN); feed(1, OPEN);
+  feed(2, CLOSED);
+  assert.equal(m.state, 'drowsy');
+  const ev = m.acknowledge(t);
+  assert.deepEqual(ev.map((e) => e.type + ':' + e.state), ['exit:drowsy', 'enter:alert']);
+  assert.equal(m.state, 'alert');
+  assert.ok(m.base.calibrated, 'giữ mốc hiệu chỉnh');
+  // Vẫn còn nhắm mắt ngay sau khi bấm: phải đủ 1,5 s mới báo lại, không bật lại tức thì
+  feed(1.0, CLOSED);
+  assert.equal(m.state, 'alert');
+  feed(0.6, CLOSED);
+  assert.equal(m.state, 'drowsy');
+  // Không có cảnh báo thì bấm không làm gì
+  feed(1, OPEN); feed(1.5, OPEN);
+  assert.equal(m.state, 'alert');
+  assert.deepEqual(m.acknowledge(t), []);
+});

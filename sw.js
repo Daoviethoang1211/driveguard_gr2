@@ -1,5 +1,5 @@
 // Service worker: lưu cache để app mở được khi không có mạng (sau lần mở đầu tiên).
-const VERSION = 'dg-v4';
+const VERSION = 'dg-v5';
 const SHELL = ['./', './index.html', './css/style.css', './js/app.js', './js/detector.js', './js/cnn.js', './js/facecrop.js', './manifest.webmanifest', './icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
