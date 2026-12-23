@@ -20,7 +20,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* bỏ qua */ } },
 };
 const settings = Object.assign(
-  { mode: 'fusion', sensitivity: 'mid', eyeSec: 1.5, volume: 0.8, vibrate: true, mesh: true, muted: false, cnnModel: null },
+  { mode: 'fusion', sensitivity: 'mid', eyeSec: 1.5, volume: 0.8, vibrate: true, mesh: true, muted: false, cnnModel: null, view: 'drive' },
   store.get(SETTINGS_KEY, {}),
 );
 const saveSettings = () => store.set(SETTINGS_KEY, settings);
@@ -216,6 +216,7 @@ function beginCamera() {
   series.length = 0;
   monitor.startCalibration(performance.now());
   running = true; lastVideoTime = -1; lastAdvance = performance.now(); stale = false;
+  syncView();
   requestWakeLock();
   cancelAnimationFrame(rafId);
   rafId = requestAnimationFrame(cameraLoop);
@@ -502,6 +503,7 @@ function renderReport() {
 // ---------- Dùng chung ----------
 function haltAll() {
   running = false; mode = null;
+  syncView();
   if (ana) ana.token++;
   cancelAnimationFrame(rafId);
   alarm.stop();
@@ -653,6 +655,19 @@ function renderState(out) {
     if (st === 'calibrating') reason = out.raw && !out.raw.face ? 'Chưa thấy khuôn mặt, chỉnh lại góc điện thoại' : 'Nhìn thẳng, mắt mở tự nhiên';
   }
   $('statusReason').textContent = reason || '';
+  $('driveState').textContent = label;
+  $('driveReason').textContent = reason || '';
+}
+
+// Lái xe (tối giản, toàn màn hình) hay Chi tiết (bảng so sánh, biểu đồ, hiệu năng). Chỉ áp dụng khi đang mở camera.
+function syncView() {
+  const live = running && mode === 'camera';
+  document.body.classList.toggle('live', live);
+  document.body.classList.toggle('drive', live && settings.view === 'drive');
+}
+function setView(v) {
+  settings.view = v; saveSettings(); syncView();
+  if (v === 'detail') window.scrollTo({ top: 0 });
 }
 
 function renderAlarm(out) {
@@ -986,10 +1001,17 @@ $('optVibrate').addEventListener('change', (e) => { settings.vibrate = e.target.
 $('optMesh').addEventListener('change', (e) => { settings.mesh = e.target.checked; saveSettings(); });
 
 const syncMute = () => {
-  $('btnMute').setAttribute('aria-pressed', String(settings.muted));
-  $('btnMute').textContent = settings.muted ? 'Âm thanh: tắt' : 'Âm thanh: bật';
+  for (const id of ['btnMute', 'btnDriveMute']) {
+    $(id).setAttribute('aria-pressed', String(settings.muted));
+    $(id).textContent = settings.muted ? 'Tiếng: tắt' : 'Tiếng: bật';
+  }
 };
-$('btnMute').addEventListener('click', () => { settings.muted = !settings.muted; saveSettings(); syncMute(); alarm.ensure(); });
+const toggleMute = () => { settings.muted = !settings.muted; saveSettings(); syncMute(); alarm.ensure(); };
+$('btnMute').addEventListener('click', toggleMute);
+$('btnDriveMute').addEventListener('click', toggleMute);
+$('btnDetail').addEventListener('click', () => setView('detail'));
+$('btnDrive').addEventListener('click', () => setView('drive'));
+$('btnDriveStop').addEventListener('click', stopAll);
 syncMute();
 
 $('btnStart').addEventListener('click', startCamera);

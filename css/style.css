@@ -327,6 +327,71 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 @media (max-width: 420px) { .r-events button.range { grid-template-columns: 1fr auto; } .r-events button.range .w { grid-column: 1 / -1; grid-row: 2; } }
 .vbar-legend .li { white-space: nowrap; }
 
+/* ---------- Chế độ lái xe (body.drive): toàn màn hình, liếc một cái là biết ---------- */
+.drive-hud, .live-only { display: none; }
+body.live .live-only { display: inline-flex; }
+.hud-actions { display: flex; gap: 6px; }
+body.drive { overflow: hidden; }
+body.drive .viewport {
+  position: fixed; inset: 0; z-index: 20; aspect-ratio: auto; border: 0; border-radius: 0;
+}
+body.drive .viewport video { filter: brightness(.5); }
+body.drive #overlay, body.drive .hud-top { display: none; }
+/* Viền màu quanh cả màn hình theo trạng thái: nhận ra bằng khoé mắt, không cần đọc chữ */
+body.drive .viewport::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 0 12px var(--edge, var(--line)); transition: box-shadow .25s;
+}
+.viewport[data-state="alert"] { --edge: var(--ok); }
+.viewport[data-state="fatigue"] { --edge: var(--warn); }
+.viewport[data-state="distracted"], .viewport[data-state="nosignal"] { --edge: var(--distract); }
+.viewport[data-state="drowsy"] { --edge: var(--bad); }
+.viewport[data-state="calibrating"] { --edge: var(--accent); }
+body.drive .drive-hud {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px;
+  padding: max(28px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(28px, calc(16px + env(safe-area-inset-bottom))) max(28px, env(safe-area-inset-left));
+  background: linear-gradient(to top, rgb(0 0 0 / .8), rgb(0 0 0 / .2) 60%, transparent);
+}
+.drive-status { display: grid; gap: 6px; }
+.viewport[data-state="calibrating"] .drive-status { visibility: hidden; }   /* vòng hiệu chỉnh đã nói đủ */
+.drive-state {
+  font: 700 clamp(54px, 15vw, 132px)/1.05 var(--font-display); padding-bottom: .06em; letter-spacing: .02em; text-transform: uppercase;
+  color: var(--edge, var(--fg)); text-wrap: balance;
+}
+.drive-reason { font: 500 clamp(17px, 4.6vw, 24px)/1.3 var(--font-body); color: var(--fg); opacity: .9; text-wrap: pretty; }
+.drive-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.drive-btn {
+  min-height: 56px; padding: 8px 10px; border-radius: 12px; cursor: pointer; touch-action: manipulation;
+  border: 1px solid rgb(255 255 255 / .18); background: rgb(12 18 22 / .82); color: var(--fg);
+  font: 600 16px/1.2 var(--font-body);
+}
+.drive-btn:active { transform: scale(.98); }
+.drive-btn[aria-pressed="true"] { color: var(--warn); border-color: var(--warn); }
+.drive-btn.danger { color: var(--bad); }
+body.drive .notice { bottom: auto; top: max(28px, env(safe-area-inset-top)); z-index: 5; }
+@media (orientation: landscape) and (max-height: 520px) {
+  body.drive .drive-hud { gap: 12px; padding-top: 20px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .drive-state { font-size: clamp(44px, 16vh, 96px); }
+  .drive-bar { max-width: 620px; }
+  .drive-btn { min-height: 48px; }
+}
+
+/* ---------- Cảnh báo khi đang giám sát: phủ cả màn hình, nút tắt ở vùng ngón cái ---------- */
+body.live .alarm {
+  position: fixed; inset: 0; z-index: 40; transform: none; width: auto; border-radius: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: max(28px, env(safe-area-inset-top)) 22px max(22px, calc(14px + env(safe-area-inset-bottom)));
+  background: #d81e2a; animation: alarm-flash .9s ease-in-out infinite;
+}
+body.live .alarm.distracted { background: var(--distract); animation: alarm-flash-o 1.4s ease-in-out infinite; }
+body.live .alarm-title { margin-top: auto; font-size: clamp(56px, 16vw, 140px); line-height: .95; }
+body.live .alarm-reason { font-size: clamp(18px, 4.8vw, 26px); }
+body.live .alarm-hint { font-size: clamp(15px, 4vw, 19px); opacity: .95; }
+body.live .alarm-ack { margin-top: auto; width: min(100%, 560px); min-height: 68px; font-size: 21px; }
+@keyframes alarm-flash { 50% { background: #8f0f17; } }
+@keyframes alarm-flash-o { 50% { background: #c75d16; } }
+@media (prefers-reduced-motion: reduce) { body.live .alarm { animation: none !important; } }
+
 /* CNN + hiệu năng */
 .cmp-note { padding: 7px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .cmp-note b { color: var(--fg); font-weight: 600; }

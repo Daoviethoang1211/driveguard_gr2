@@ -37,7 +37,23 @@
 
       <div class="hud-top">
         <div class="pill" id="statePill"><span class="dot"></span><span id="statePillText">Chưa bắt đầu</span></div>
-        <button class="icon-btn" id="btnMute" type="button" aria-pressed="false" title="Tắt/bật âm thanh">Âm thanh: bật</button>
+        <div class="hud-actions">
+          <button class="icon-btn live-only" id="btnDrive" type="button" title="Màn hình tối giản để dùng khi lái">Chế độ lái xe</button>
+          <button class="icon-btn" id="btnMute" type="button" aria-pressed="false" title="Tắt/bật âm thanh">Tiếng: bật</button>
+        </div>
+      </div>
+
+      <!-- Chế độ lái xe: chỉ trạng thái thật to + 3 nút lớn, đọc được khi điện thoại trên giá đỡ -->
+      <div class="drive-hud">
+        <div class="drive-status">
+          <div class="drive-state" id="driveState">Đang hiệu chỉnh</div>
+          <div class="drive-reason" id="driveReason"></div>
+        </div>
+        <div class="drive-bar">
+          <button class="drive-btn" id="btnDriveMute" type="button" aria-pressed="false" title="Tắt/bật âm thanh">Tiếng: bật</button>
+          <button class="drive-btn" id="btnDetail" type="button">Chi tiết</button>
+          <button class="drive-btn danger" id="btnDriveStop" type="button">Dừng</button>
+        </div>
       </div>
 
       <div class="alarm" id="alarm" hidden>
